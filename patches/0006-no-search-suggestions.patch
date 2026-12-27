@@ -1,0 +1,164 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/BrowserToolbarSearchMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/BrowserToolbarSearchMiddleware.kt
+index 665f1ef6bc..c47731e792 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/BrowserToolbarSearchMiddleware.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/BrowserToolbarSearchMiddleware.kt
+@@ -397,20 +397,8 @@ class BrowserToolbarSearchMiddleware(
+         selectedSearchEngine: SearchEngine?,
+         searchEngineShortcuts: List<SearchEngine>,
+     ) {
+-        val searchSelector =
+-            buildSearchSelector(
+-                selectedSearchEngine,
+-                searchEngineShortcuts,
+-                uiContext.resources,
+-            )
+-        store.dispatch(
+-            SearchActionsStartUpdated(
+-                when (searchSelector == null) {
+-                    true -> emptyList()
+-                    else -> listOf(searchSelector)
+-                }
+-            )
+-        )
++        // Searching is blocked, so there is no search engine to choose.
++        store.dispatch(SearchActionsStartUpdated(emptyList()))
+     }
+ 
+     private fun buildAutocompleteProvidersList(selectedSearchEngine: SearchEngine?): List<AutocompleteProvider> {
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SearchSuggestionsProvidersBuilder.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SearchSuggestionsProvidersBuilder.kt
+index 32b3db4408..9e95e99900 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SearchSuggestionsProvidersBuilder.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SearchSuggestionsProvidersBuilder.kt
+@@ -149,6 +149,7 @@ class SearchSuggestionsProvidersBuilder(
+ 
+     @Suppress("CognitiveComplexMethod", "LongMethod", "CyclomaticComplexMethod")
+     internal fun getProvidersToAdd(state: SearchProviderState): Set<AwesomeBar.SuggestionProvider> {
++        // Searching is blocked, so only suggest pages: history, bookmarks and open tabs.
+         val providersToAdd = mutableSetOf<AwesomeBar.SuggestionProvider>()
+ 
+         when (state.searchEngineSource) {
+@@ -162,18 +163,6 @@ class SearchSuggestionsProvidersBuilder(
+             }
+         }
+ 
+-        if (state.showSearchTermHistory) {
+-            getSearchTermSuggestionsProvider(searchEngineSource = state.searchEngineSource)?.let {
+-                providersToAdd.add(it)
+-            }
+-        }
+-
+-        if (state.showRecentSearches) {
+-            getRecentSearchSuggestionsProvider(searchEngineSource = state.searchEngineSource)?.let {
+-                providersToAdd.add(it)
+-            }
+-        }
+-
+         if (state.showAllHistorySuggestions) {
+             providersToAdd.add(getHistoryProvider(filter = getFilterToExcludeSponsoredResults(state)))
+         }
+@@ -194,10 +183,6 @@ class SearchSuggestionsProvidersBuilder(
+             }
+         }
+ 
+-        if (state.showSearchSuggestions) {
+-            providersToAdd.addAll(getSelectedSearchSuggestionProvider(state))
+-        }
+-
+         if (state.showAllSyncedTabsSuggestions) {
+             providersToAdd.add(getSyncedTabsProvider(filter = getFilterToExcludeSponsoredResults(state)))
+         }
+@@ -219,81 +204,6 @@ class SearchSuggestionsProvidersBuilder(
+             }
+         }
+ 
+-        if (state.showSponsoredSuggestions || state.showNonSponsoredSuggestions) {
+-            providersToAdd.add(
+-                if (components.settings.boostAmpWikiSuggestions) {
+-                    FxSuggestSuggestionProvider(
+-                        loadUrlUseCase = loadUrlUseCase,
+-                        includeSponsoredSuggestions = state.showSponsoredSuggestions,
+-                        includeNonSponsoredSuggestions = state.showNonSponsoredSuggestions,
+-                        suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
+-                        sponsoredSuggestionDescription = suggestionsStringsProvider.getSponsoredSuggestionDescription(),
+-                        contextId = components.settings.contileContextId,
+-                        scorer = FxSuggestionExperimentScorer(),
+-                    )
+-                } else {
+-                    FxSuggestSuggestionProvider(
+-                        loadUrlUseCase = loadUrlUseCase,
+-                        includeSponsoredSuggestions = state.showSponsoredSuggestions,
+-                        includeNonSponsoredSuggestions = state.showNonSponsoredSuggestions,
+-                        suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
+-                        sponsoredSuggestionDescription = suggestionsStringsProvider.getSponsoredSuggestionDescription(),
+-                        contextId = components.settings.contileContextId,
+-                    )
+-                }
+-            )
+-        }
+-
+-        if (state.showStocksSuggestions) {
+-            providersToAdd.add(
+-                StocksOnlineSuggestionProvider(
+-                    searchUseCase = searchUseCase,
+-                    dataSource = combinedOnlineDataSource,
+-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
+-                )
+-            )
+-        }
+-
+-        if (state.showSportsSuggestions) {
+-            providersToAdd.add(
+-                SportsOnlineSuggestionProvider(
+-                    icons = components.core.icons,
+-                    searchUseCase = searchUseCase,
+-                    dataSource = combinedOnlineDataSource,
+-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
+-                )
+-            )
+-        }
+-
+-        if (state.showFlightsSuggestions) {
+-            providersToAdd.add(
+-                FlightsOnlineSuggestionProvider(
+-                    loadUrlUseCase = loadUrlUseCase,
+-                    dataSource = combinedOnlineDataSource,
+-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
+-                )
+-            )
+-        }
+-
+-        if (state.searchEngineSource is SearchEngineSource.Default) {
+-            providersToAdd.add(defaultSearchActionProvider)
+-        }
+-
+-        providersToAdd.add(requireNotNull(searchEngineSuggestionProvider))
+-
+-        if (state.showTrendingSearches) {
+-            val suggestionHeader =
+-                state.searchEngineSource.searchEngine?.let { searchEngine ->
+-                    suggestionsStringsProvider.forTrendingSearches(searchEngine)
+-                }
+-
+-            defaultTrendingSearchProvider.setSearchEngine(
+-                state.searchEngineSource.searchEngine,
+-                suggestionHeader,
+-            )
+-            providersToAdd.add(defaultTrendingSearchProvider)
+-        }
+-
+         return providersToAdd
+     }
+ 
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SuggestionsStringsProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SuggestionsStringsProvider.kt
+index d18a0a6c3b..abbdb8a6ca 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SuggestionsStringsProvider.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/SuggestionsStringsProvider.kt
+@@ -166,7 +166,7 @@ class DefaultSuggestionsStringsProvider(
+      *
+      * This header is used in the awesomebar to indicate suggestions that are powered by Firefox Suggest.
+      */
+-    override val firefoxSuggestHeader = context.getString(R.string.firefox_suggest_header)
++    override val firefoxSuggestHeader = "Suggestions"
+ 
+     /**
+      * Returns the static string for the "Firefox Suggest Online" header.
