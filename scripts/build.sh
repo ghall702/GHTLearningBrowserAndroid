@@ -7,6 +7,9 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 cd "$SRC"
 ./mach --no-interactive build
+# Gradle caches the build folder but does not notice when GHT_TARGET changes,
+# and would silently build for the previous processor type.
+rm -rf .gradle/mach-environment-cache .gradle/configuration-cache
 ./mach gradle fenix:assembleRelease
 
 outputs=(objdir-ght-*/gradle/build/mobile/android/fenix/app/outputs/apk/release/*.apk)
