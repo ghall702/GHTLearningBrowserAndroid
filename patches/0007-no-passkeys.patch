@@ -1,0 +1,12 @@
+diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckoview-prefs.js
+index 3cf841dd1b..6500fb8c4f 100644
+--- a/mobile/android/app/geckoview-prefs.js
++++ b/mobile/android/app/geckoview-prefs.js
+@@ -387,3 +387,7 @@ pref("xpinstall.whitelist.fileRequest", false);
+ pref("browser.ipProtection.enabled", true);
+ pref("browser.ipProtection.guardian.endpoint", "https://vpn.mozilla.org/");
+ pref("toolkit.ipProtection.android.authProvider", "fxa");
++
++// Passkeys need Google Play services, which Amazon Fire tablets don't have, so
++// sign-in pages hang waiting for one. Tell sites that passkeys aren't supported.
++pref("security.webauth.webauthn", false);

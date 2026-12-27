@@ -86,6 +86,7 @@ Never commit the keystore or its password.
 | Default shortcuts | `patches/0003-home-shortcuts.patch` |
 | Logo and colours | `tools/make_branding.py`, then run it (needs Pillow and Shapely) |
 | Privacy defaults | `patches/0002-privacy-defaults.patch` |
+| Passkeys (turned off) | `patches/0007-no-passkeys.patch` |
 
 To change app code, edit it under `work/firefox`, then save it with `git -C work/firefox diff -- <files>` as a new file in `patches/`. `apply.sh` resets `work/firefox/mobile/android`, so save your work first.
 
