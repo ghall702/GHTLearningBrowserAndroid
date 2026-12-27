@@ -5,7 +5,8 @@ ac_add_options --enable-application=mobile/android
 # Kotlin/Java app is compiled here.
 ac_add_options --enable-artifact-builds
 
-# 64-bit ARM: virtually all current phones and tablets. build.sh can override.
+# 64-bit ARM by default. Set GHT_TARGET=arm-linux-androideabi for 32-bit
+# devices such as the Amazon Fire HD 8 (2020).
 ac_add_options --target=${GHT_TARGET:-aarch64-linux-android}
 
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/objdir-ght-${GHT_TARGET:-aarch64-linux-android}

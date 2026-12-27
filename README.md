@@ -15,7 +15,9 @@
 ## Installing
 
 1. On the phone or tablet, tap **Download for Android** above and open the newest release.
-2. Under **Assets**, tap the file ending in `.apk`.
+2. Under **Assets**, tap the `.apk` file for your device:
+   - `armeabi-v7a`: 32-bit devices, including the Amazon Fire HD 8 (2020).
+   - `arm64-v8a`: most other current phones and tablets.
 3. Open the download. If Android asks, allow your browser to install apps, then tap **Install**.
 
 This is a test version signed with a temporary key, so it must be uninstalled before a later version signed with the permanent key can be installed.
@@ -56,7 +58,7 @@ scripts/apply.sh   # patches, artwork, renaming
 scripts/build.sh   # APK goes in dist/
 ```
 
-The APK is for 64-bit ARM (`arm64-v8a`), which covers almost all current phones and tablets.
+By default the APK is for 64-bit ARM (`arm64-v8a`), which most current phones and tablets use. For 32-bit devices such as the Amazon Fire HD 8 (2020), set `GHT_TARGET=arm-linux-androideabi` when running `scripts/build.sh` to get an `armeabi-v7a` APK.
 
 ### Signing
 
