@@ -1,8 +1,28 @@
-# GHT Learning Browser for Android
+<div align="center">
 
-George Hall Tuition's web browser for Android: a fork of Firefox for Android, currently based on **Firefox 162.0.2**.
+<img src="docs/images/logo.png" width="112" alt="GHT Learning Browser logo: an open book">
 
-This repository holds only what differs from Firefox. The scripts download the exact Firefox release, apply our changes and build the app. Mozilla's prebuilt Gecko engine is reused, so only the app itself is compiled.
+# GHT Learning Browser
+
+**A web browser for George Hall Tuition learners that only opens learning sites.**
+
+<a href="https://github.com/ghall702/GHTLearningBrowserAndroid/releases"><img src="docs/images/download.png" width="360" alt="Download for Android"></a>
+
+</div>
+
+<!-- screenshots -->
+
+## Installing
+
+1. On the phone or tablet, tap **Download for Android** above and open the newest release.
+2. Under **Assets**, tap the file ending in `.apk`.
+3. Open the download. If Android asks, allow your browser to install apps, then tap **Install**.
+
+This is a test version signed with a temporary key, so it must be uninstalled before a later version signed with the permanent key can be installed.
+
+## About this repository
+
+GHT Learning Browser is a fork of Firefox for Android, currently based on **Firefox 162.0.2**. This repository holds only what differs from Firefox. The scripts download the exact Firefox release, apply our changes and build the app. Mozilla's prebuilt Gecko engine is reused, so only the app itself is compiled.
 
 ## What's different from Firefox
 
