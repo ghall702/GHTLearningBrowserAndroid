@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="112" alt="GHT Learning Browser logo: an open book">
+<img src="docs/images/logo.png" width="112" alt="GHT Learning Browser logo: a web globe with a gold bookmark">
 
 # GHT Learning Browser
 
@@ -84,7 +84,7 @@ Never commit the keystore or its password.
 | Approved sites | `config/allowed-sites.txt` |
 | Student Zone address | `STUDENT_ZONE_URL` in `SiteLock.kt` (under `overlay/`) |
 | Default shortcuts | `patches/0003-home-shortcuts.patch` |
-| Logo and colours | `tools/make_branding.py`, then run it (needs Pillow) |
+| Logo and colours | `tools/make_branding.py`, then run it (needs Pillow and Shapely) |
 | Privacy defaults | `patches/0002-privacy-defaults.patch` |
 
 To change app code, edit it under `work/firefox`, then save it with `git -C work/firefox diff -- <files>` as a new file in `patches/`. `apply.sh` resets `work/firefox/mobile/android`, so save your work first.

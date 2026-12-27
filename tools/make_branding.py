@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Regenerate every branded image in overlay/ from one open-book logo.
+"""Regenerate every branded image in overlay/ from one logo.
 
-Usage: python3 tools/make_branding.py   (needs Pillow)
+Usage: python3 tools/make_branding.py   (needs Pillow and Shapely)
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "overlay/mobile/android/fenix/app/src"
@@ -15,25 +18,25 @@ TERRACOTTA, GOLD, CREAM, INK = "#B24A29", "#F3CC66", "#FAF6EF", "#12213A"
 WORDMARK = "GHT Learning"
 
 
-def curve(p0, p1, p2, n=16):
-    """Sample a quadratic Bezier."""
-    return [
-        tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c for a, b, c in zip(p0, p1, p2))
-        for t in (i / n for i in range(n + 1))
+# The logo lives on a 100x100 canvas: a web globe with a bookmark over it. Gaps
+# are cut out rather than painted, so it works on any background.
+def make_logo():
+    cx, cy, r, line = 50, 51, 33, 2.8
+    bookmark = Polygon([(59, 12), (76, 12), (76, 52), (67.5, 43.5), (59, 52)])
+    disc = Point(cx, cy).buffer(r, 32)
+    grid = [
+        LineString([(cx, cy - r), (cx, cy + r)]),
+        *(LineString([(cx - r, y), (cx + r, y)]) for y in (cy - r / 2, cy, cy + r / 2)),
+        affinity.scale(disc, xfact=0.46).exterior,
     ]
+    cuts = [g.buffer(line / 2) for g in grid] + [bookmark.buffer(line, 8)]
+    cells = disc.difference(unary_union(cuts)).geoms
+    # Drop slivers too small to see.
+    shapes = [("page", list(c.simplify(0.02).exterior.coords)[:-1]) for c in cells if c.area > 1.5]
+    return shapes + [("accent", list(bookmark.exterior.coords)[:-1])]
 
 
-def mirror(points):
-    return [(100 - x, y) for x, y in points]
-
-
-# The logo lives on a 100x100 canvas.
-PAGE = curve((48, 32), (32, 20), (12, 25)) + curve((12, 70), (32, 65), (48, 77))
-COVER = curve((7, 33), (7, 33), (7, 33), 1) + curve((7, 78), (32, 72), (50, 85)) + [(50, 79)] + curve(
-    (48, 80), (32, 68), (10, 73)
-) + [(10, 33)]
-BOOKMARK = [(66, 22), (76, 21), (76, 48), (71, 43), (66, 49)]
-SHAPES = [("page", PAGE), ("page", mirror(PAGE)), ("accent", COVER), ("accent", mirror(COVER)), ("accent", BOOKMARK)]
+SHAPES = make_logo()
 
 
 def place(points, size, scale, dy=0.0):
@@ -104,11 +107,11 @@ def main():
     mono = {"page": "#FFFFFFFF", "accent": "#99FFFFFF"}
 
     # Vectors. Adaptive icons must keep the logo inside the central 66dp.
-    save("release/res/drawable/ic_launcher_foreground.xml", vector(108, on_brand, 0.60))
-    save("main/res/drawable/ic_launcher_foreground.xml", vector(108, on_brand, 0.60))
-    save("main/res/drawable/ic_launcher_monochrome.xml", vector(108, mono, 0.60))
-    save("main/res/drawable/ic_launcher_private_foreground.xml", vector(108, on_brand, 0.60))
-    save("main/res/drawable/ic_splash_logo.xml", vector(108, on_page, 0.60))
+    save("release/res/drawable/ic_launcher_foreground.xml", vector(108, on_brand, 0.66))
+    save("main/res/drawable/ic_launcher_foreground.xml", vector(108, on_brand, 0.66))
+    save("main/res/drawable/ic_launcher_monochrome.xml", vector(108, mono, 0.66))
+    save("main/res/drawable/ic_launcher_private_foreground.xml", vector(108, on_brand, 0.66))
+    save("main/res/drawable/ic_splash_logo.xml", vector(108, on_page, 0.66))
     save("main/res/drawable/ic_status_logo.xml", vector(24, {"page": "#FFFFFFFF", "accent": "#FFFFFFFF"}, 0.24))
     save("main/res/drawable/ic_firefox.xml", vector(108, on_page, 1.0))
     save("main/res/drawable/expressive_firefox.xml", vector(35, on_page, 0.35))
@@ -116,10 +119,10 @@ def main():
 
     # Launcher bitmaps.
     for dpi, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-        save(f"release/res/mipmap-{dpi}/ic_launcher.webp", raster(px, on_brand, 0.74, TERRACOTTA, "rounded"))
-        save(f"release/res/mipmap-{dpi}/ic_launcher_round.webp", raster(px, on_brand, 0.70, TERRACOTTA, "circle"))
-    save("main/ic_launcher-web.webp", raster(512, on_brand, 0.74, TERRACOTTA))
-    save("main/ic_launcher_private-web.webp", raster(512, on_brand, 0.74, INK))
+        save(f"release/res/mipmap-{dpi}/ic_launcher.webp", raster(px, on_brand, 1.0, TERRACOTTA, "rounded"))
+        save(f"release/res/mipmap-{dpi}/ic_launcher_round.webp", raster(px, on_brand, 0.94, TERRACOTTA, "circle"))
+    save("main/ic_launcher-web.webp", raster(512, on_brand, 1.0, TERRACOTTA))
+    save("main/ic_launcher_private-web.webp", raster(512, on_brand, 1.0, INK))
 
     # Logo and wordmark used on the home screen.
     for source_set in ("main", "release"):
