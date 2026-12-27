@@ -37,9 +37,11 @@ class AllowedSites(text: String) {
             "about",
             "moz-extension",
             "blob" -> true
-            // Hand-offs to mail, phone and Microsoft's own apps.
+            // Hand-offs to mail, phone, the George Hall Library app (which signs in through this browser) and
+            // Microsoft's own apps.
             "mailto",
-            "tel" -> true
+            "tel",
+            "ghlibrary" -> true
             else -> scheme.startsWith("ms-") || scheme == "msteams"
         }
     }

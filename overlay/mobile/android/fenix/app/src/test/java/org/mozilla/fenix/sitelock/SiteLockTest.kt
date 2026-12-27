@@ -84,6 +84,8 @@ class SiteLockTest {
     @Test
     fun `blocks other ways of opening content`() {
         assertAllowed("about:home", "about:blank", "mailto:a@b.c", "ms-word:ofe|u|https://x.sharepoint.com/a")
+        // The Library app gets its Microsoft sign-in back through this link.
+        assertAllowed("ghlibrary://oauth/callback?code=a&state=b")
         assertBlocked(
             "data:text/html,<iframe src=https://evil.com>",
             "view-source:https://evil.com",
