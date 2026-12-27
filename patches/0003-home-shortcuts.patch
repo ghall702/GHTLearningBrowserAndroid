@@ -1,4 +1,4 @@
-Pin the George Hall Library on the home screen; Wikipedia is the only other default shortcut.
+Pin the George Hall Library, with Student Zone and Twinkl as the other default shortcuts.
 
 diff --git a/mobile/android/fenix/app/src/main/res/raw/default_pinned_shortcuts.json b/mobile/android/fenix/app/src/main/res/raw/default_pinned_shortcuts.json
 index 7a1bd1693f..032997e64b 100644
@@ -27,29 +27,39 @@ index 7a1bd1693f..032997e64b 100644
        "include_regions": [],
        "exclude_experiments": [],
 diff --git a/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json b/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
-index cacb3306c1..277327833f 100644
+index cacb3306c1..f1663f33fc 100644
 --- a/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
 +++ b/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
-@@ -6,890 +6,11 @@
-       "title": "Wikipedia",
+@@ -1,895 +1,30 @@
+ {
+   "data": [
+     {
+-      "url": "https://www.wikipedia.org/",
++      "url": "https://georgehalltuition.com/studentzone",
+       "order": 0,
+-      "title": "Wikipedia",
++      "title": "Student Zone",
        "schema": 1,
        "exclude_locales": [],
 -      "exclude_regions": [
 -        "CN",
 -        "JP"
 -      ],
--      "include_locales": [],
--      "include_regions": [],
++      "exclude_regions": [],
+       "include_locales": [],
+       "include_regions": [],
 -      "exclude_experiments": [
 -        "regional-default-shortcuts"
 -      ],
--      "include_experiments": [],
--      "id": "",
--      "last_modified": 1
--    },
--    {
++      "exclude_experiments": [],
+       "include_experiments": [],
+       "id": "",
+       "last_modified": 1
+     },
+     {
 -      "url": "https://www.wikipedia.org/",
--      "order": 1,
++      "url": "https://www.twinkl.co.uk/",
+       "order": 1,
 -      "title": "Wikipedia",
 -      "schema": 1,
 -      "exclude_locales": [],
@@ -349,10 +359,11 @@ index cacb3306c1..277327833f 100644
 -      "url": "https://meteofrance.com/",
 -      "order": 17,
 -      "title": "Météo-France",
--      "schema": 1,
--      "exclude_locales": [],
--      "exclude_regions": [],
--      "include_locales": [],
++      "title": "Twinkl",
+       "schema": 1,
+       "exclude_locales": [],
+       "exclude_regions": [],
+       "include_locales": [],
 -      "include_regions": [
 -        "FR"
 -      ],
@@ -477,8 +488,8 @@ index cacb3306c1..277327833f 100644
 -      "title": "BBC News",
 -      "schema": 1,
 -      "exclude_locales": [],
-       "exclude_regions": [],
-       "include_locales": [],
+-      "exclude_regions": [],
+-      "include_locales": [],
 -      "include_regions": [
 -        "GB"
 -      ],

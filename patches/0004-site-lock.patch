@@ -1,0 +1,366 @@
+Lock the browser to the approved learning sites and make Student Zone the homepage.
+
+- Every page load is checked against res/raw/allowed_sites.txt (see overlay sitelock/).
+- New tabs, the home button and the built-in home screen all go to Student Zone.
+- Search suggestions are always off, and extensions can't be installed.
+
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
+index 81166bea95..0173053a12 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
+@@ -23,9 +23,11 @@ import org.mozilla.fenix.AppRequestInterceptor.Companion.ERROR_PAGE_ACTION_SCHEM
+ import org.mozilla.fenix.GleanMetrics.ErrorPage
+ import org.mozilla.fenix.ext.components
+ import org.mozilla.fenix.ext.isOnline
++import org.mozilla.fenix.sitelock.SiteLock
+ 
+ class AppRequestInterceptor(
+     private val context: Context,
++    private val siteLock: SiteLock,
+     private val isPrivateForSession: (EngineSession) -> Boolean = { false },
+ ) : RequestInterceptor {
+ 
+@@ -53,6 +55,10 @@ class AppRequestInterceptor(
+             return it
+         }
+ 
++        siteLock.intercept(uri, isSubframeRequest)?.let {
++            return it
++        }
++
+         if (interceptAboutHomeRequest(uri)) {
+             // Let the original request proceed.
+             return null
+@@ -134,7 +140,7 @@ class AppRequestInterceptor(
+                     RequestInterceptor.InterceptionResponse.Deny
+                 } else {
+                     ErrorPage.archiveSearchWebSelected.record()
+-                    RequestInterceptor.InterceptionResponse.Url(searchEngine.buildSearchUrl(query))
++                    lockedResponse(searchEngine.buildSearchUrl(query))
+                 }
+             }
+ 
+@@ -144,7 +150,7 @@ class AppRequestInterceptor(
+                     RequestInterceptor.InterceptionResponse.Deny
+                 } else {
+                     ErrorPage.archivedVersionOpened.record()
+-                    RequestInterceptor.InterceptionResponse.Url(archiveUrl)
++                    lockedResponse(archiveUrl)
+                 }
+             }
+ 
+@@ -152,6 +158,10 @@ class AppRequestInterceptor(
+         }
+     }
+ 
++    /** Loads [url] if it is allowed. These loads skip [onLoadRequest], so they are checked here. */
++    private fun lockedResponse(url: String) =
++        siteLock.intercept(url, isSubframeRequest = false) ?: RequestInterceptor.InterceptionResponse.Url(url)
++
+     /**
+      * Intercepts [uri] request to [ABOUT_HOME_URL] and navigates to the homepage.
+      *
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
+index 6d425f1a11..d03505769f 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
+@@ -143,6 +143,7 @@ import org.mozilla.fenix.settings.downloads.DownloadLocationManager
+ import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
+ import org.mozilla.fenix.share.DefaultSentFromStorage
+ import org.mozilla.fenix.share.SaveToPDFMiddleware
++import org.mozilla.fenix.sitelock.SiteLock
+ import org.mozilla.fenix.summarization.FenixSummarizationSettingsBinding
+ import org.mozilla.fenix.summarization.eligibility.DefaultSummarizationEligibilityChecker
+ import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
+@@ -272,6 +273,9 @@ class Core(
+             }
+     }
+ 
++    /** Keeps the browser on the allowed learning sites. */
++    private val siteLock by lazy { SiteLock(context) }
++
+     /**
+      * Passed to [engine] to intercept requests for app links, and various features triggered by page load requests.
+      *
+@@ -280,6 +284,7 @@ class Core(
+     val requestInterceptor =
+         AppRequestInterceptor(
+             context = context,
++            siteLock = siteLock,
+             isPrivateForSession = { session ->
+                 store.state.findTabOrCustomTab(session)?.content?.private ?: true
+             },
+@@ -418,6 +423,7 @@ class Core(
+                 BrowserVisualCompletenessMiddleware(visualCompletenessQueue),
+                 TabGroupMiddleware(tabGroupRepository = tabGroupRepository, scope = applicationScope),
+                 PictureInPictureMiddleware(),
++                siteLock.middleware(),
+             )
+ 
+         BrowserStore(
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
+index a27e4cbf00..66aee41ae6 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
+@@ -161,6 +161,7 @@ import org.mozilla.fenix.ext.nav
+ import org.mozilla.fenix.ext.navigateSafe
+ import org.mozilla.fenix.nimbus.FxNimbus
+ import org.mozilla.fenix.settings.ShortcutType
++import org.mozilla.fenix.sitelock.SiteLock
+ import org.mozilla.fenix.summarization.SummarizationNavigator
+ import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
+ import org.mozilla.fenix.tabstray.ext.isActiveDownload
+@@ -1073,8 +1074,8 @@ class BrowserToolbarMiddleware(
+         val searchTerms = browserStore.state.selectedTab?.content?.searchTerms ?: ""
+ 
+         val baseDisplayUrl = url?.let { originalUrl ->
+-            if (originalUrl.toString() == ABOUT_HOME_URL) {
+-                // Default to showing the toolbar hint when the URL is ABOUT_HOME.
++            if (originalUrl.toString() == ABOUT_HOME_URL || SiteLock.isBlockedPage(originalUrl.toString())) {
++                // Default to showing the toolbar hint when the URL is ABOUT_HOME or our "not available" page.
+                 ""
+             } else if (searchTerms.isNotBlank()) {
+                 searchTerms
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
+index 0cb787fdb0..2fa1627871 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
+@@ -9,7 +9,6 @@ import mozilla.components.browser.state.search.SearchEngine
+ import mozilla.components.browser.state.state.SessionState
+ import mozilla.components.concept.base.profiler.Profiler
+ import mozilla.components.concept.engine.EngineSession
+-import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
+ import mozilla.components.concept.storage.HistoryMetadataKey
+ import mozilla.components.feature.search.SearchUseCases
+ import mozilla.components.feature.session.SessionUseCases
+@@ -17,6 +16,7 @@ import mozilla.components.feature.tabs.TabsUseCases
+ import mozilla.components.support.ktx.kotlin.isUrl
+ import mozilla.components.support.ktx.kotlin.toNormalizedUrl
+ import org.mozilla.fenix.components.AppStore
++import org.mozilla.fenix.sitelock.STUDENT_ZONE_URL
+ 
+ /**
+  * Use cases for handling loading a URL and performing a search.
+@@ -126,7 +126,7 @@ class FenixBrowserUseCases(
+     }
+ 
+     /**
+-     * Adds a new homepage ("about:home") tab.
++     * Adds a new tab showing Student Zone.
+      *
+      * @param private Whether or not the new homepage tab should be private.
+      * @param startLoading Whether the new tab should start loading immediately.
+@@ -139,7 +139,7 @@ class FenixBrowserUseCases(
+         selectTab: Boolean = true,
+     ): String {
+         return tabsUseCases.addTab.invoke(
+-            url = ABOUT_HOME_URL,
++            url = STUDENT_ZONE_URL,
+             title = homepageTitle,
+             selectTab = selectTab,
+             startLoading = startLoading,
+@@ -147,8 +147,8 @@ class FenixBrowserUseCases(
+         )
+     }
+ 
+-    /** Loads the homepage ("about:home"). */
++    /** Loads Student Zone, which is this browser's homepage. */
+     fun navigateToHomepage() {
+-        loadUrlUseCase.invoke(url = ABOUT_HOME_URL)
++        loadUrlUseCase.invoke(url = STUDENT_ZONE_URL)
+     }
+ }
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/extension/WebExtensionPromptFeature.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/extension/WebExtensionPromptFeature.kt
+index c6e625cbd5..aeccbd6ce9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/extension/WebExtensionPromptFeature.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/extension/WebExtensionPromptFeature.kt
+@@ -96,7 +96,7 @@ class WebExtensionPromptFeature(
+                     .collect { promptRequest ->
+                         when (promptRequest) {
+                             is WebExtensionPromptRequest.InstallationRequested -> {
+-                                handleInstallationStartedRequest(promptRequest)
++                                // Extensions could get around the site lock, so none can be installed.
+                                 consumePromptRequest()
+                             }
+ 
+@@ -142,6 +142,18 @@ class WebExtensionPromptFeature(
+ 
+     @VisibleForTesting
+     internal fun handleAfterInstallationRequest(promptRequest: WebExtensionPromptRequest.AfterInstallation) {
++        if (promptRequest is WebExtensionPromptRequest.AfterInstallation.Permissions.Required) {
++            // Extensions could get around the site lock, so refuse every install.
++            handlePermissions(
++                promptRequest,
++                granted = false,
++                privateBrowsingAllowed = false,
++                technicalAndInteractionDataGranted = false,
++            )
++            consumePromptRequest()
++            return
++        }
++
+         val installedState = addonManager.toInstalledState(promptRequest.extension)
+         val addon = Addon.newFromWebExtension(promptRequest.extension, installedState)
+         when (promptRequest) {
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
+index 621f267833..cbb20e56a4 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
+@@ -131,7 +131,7 @@ object GeckoProvider {
+                 .debugLogging(Config.channel.isDebug || context.components.settings.enableGeckoLogs)
+                 .aboutConfigEnabled(Config.channel.isBeta || Config.channel.isNightlyOrDebug)
+                 .extensionsProcessEnabled(true)
+-                .extensionsWebAPIEnabled(true)
++                .extensionsWebAPIEnabled(false)
+                 .translationsOfferPopup(context.components.settings.offerTranslation)
+                 .crashPullNeverShowAgain(context.components.settings.crashPullNeverShowAgain)
+                 .setSameDocumentNavigationOverridesLoadType(
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/HomeFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/HomeFragment.kt
+index 9ea2f90b35..35dcbcf8e2 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/HomeFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/HomeFragment.kt
+@@ -52,8 +52,10 @@ import androidx.core.view.WindowInsetsCompat
+ import androidx.core.view.updatePadding
+ import androidx.fragment.app.Fragment
+ import androidx.fragment.app.activityViewModels
++import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.Observer
+ import androidx.lifecycle.lifecycleScope
++import androidx.lifecycle.repeatOnLifecycle
+ import androidx.navigation.NavController
+ import androidx.navigation.fragment.findNavController
+ import androidx.navigation.fragment.navArgs
+@@ -61,7 +63,10 @@ import java.lang.ref.WeakReference
+ import kotlin.math.roundToInt
+ import kotlinx.coroutines.Dispatchers.IO
+ import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.filter
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
++import mozilla.components.browser.state.selector.selectedTab
+ import mozilla.components.browser.state.state.TabSessionState
+ import mozilla.components.browser.state.store.BrowserStore
+ import mozilla.components.compose.base.modifier.thenConditional
+@@ -630,6 +635,11 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
+         initController()
+         initInteractor()
+ 
++        viewLifecycleOwner.lifecycleScope.launch {
++            // Resumed is after the clean-up of closed tabs, which happens when this screen starts.
++            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { redirectToStudentZone() }
++        }
++
+         // DO NOT MOVE ANYTHING BELOW THIS addMarker CALL!
+         requireComponents.core.engine.profiler?.addMarker(
+             MarkersFragmentLifecycleCallbacks.MARKER_NAME,
+@@ -1247,6 +1257,26 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
+         }
+     }
+ 
++    /**
++     * Student Zone replaces the built-in home screen. Whenever this screen would be shown, go to the current tab instead,
++     * opening Student Zone in a new one if there is no tab to show.
++     */
++    private suspend fun redirectToStudentZone() {
++        val components = requireComponents
++        val navController = findNavController()
++        components.core.store.stateFlow.first { it.restoreComplete }
++        navController.currentBackStackEntryFlow
++            .filter { it.destination.id == R.id.homeFragment }
++            .collect {
++                val isPrivate = components.appStore.state.mode.isPrivate
++                val tab = components.core.store.state.selectedTab
++                if (tab == null || tab.content.private != isPrivate || tab.content.url == ABOUT_HOME_URL) {
++                    components.useCases.fenixBrowserUseCases.addNewHomepageTab(private = isPrivate)
++                }
++                navController.navigate(NavGraphDirections.actionGlobalBrowser(null))
++            }
++    }
++
+     @VisibleForTesting
+     internal fun removeCollection(tabCollection: TabCollection) {
+         requireComponents.applicationScope.launch {
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
+index d25ad9ecbf..61a48e5be6 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
+@@ -1758,11 +1758,8 @@ class Settings(
+ 
+     fun incrementShowLoginsSecureWarningSyncCount() = loginsSecureWarningSyncCount.increment()
+ 
+-    val shouldShowSearchSuggestions by
+-        booleanPreference(
+-            appContext.getPreferenceKey(R.string.pref_key_show_search_suggestions),
+-            default = true,
+-        )
++    /** Always off: web searching is not available, and typing must not be sent to a search engine. */
++    val shouldShowSearchSuggestions: Boolean = false
+ 
+     val shouldAutocompleteInAwesomebar by
+         booleanPreference(
+@@ -1801,7 +1798,7 @@ class Settings(
+     internal var trendingSearchSuggestionsEnabled by
+         booleanPreference(
+             appContext.getPreferenceKey(R.string.pref_key_show_trending_search_suggestions),
+-            default = true,
++            default = false,
+         )
+ 
+     /** Indicates if the user have enabled recent search in the search suggestions setting preference. */
+@@ -2682,7 +2679,7 @@ class Settings(
+     var enableHomepageAsNewTab by
+         booleanPreference(
+             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_as_new_tab),
+-            default = { FxNimbus.features.homepageAsNewTab.value().enabled },
++            default = { true },
+         )
+ 
+     /** Indicates if the Homepage Search Bar is enabled. */
+@@ -2829,7 +2826,7 @@ class Settings(
+     var showNonSponsoredSuggestions by
+         lazyFeatureFlagBooleanPreference(
+             key = appContext.getPreferenceKey(R.string.pref_key_show_nonsponsored_suggestions),
+-            defaultValue = { enableFxSuggest },
++            defaultValue = { false },
+             featureFlag = FeatureFlags.FX_SUGGEST,
+         )
+ 
+diff --git a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
+index 9716c358d9..c8bd8317c5 100644
+--- a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
++++ b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
+@@ -35,6 +35,7 @@ import org.mozilla.fenix.AppRequestInterceptor.Companion.LOW_AND_MEDIUM_RISK_ERR
+ import org.mozilla.fenix.GleanMetrics.ErrorPage
+ import org.mozilla.fenix.ext.components
+ import org.mozilla.fenix.helpers.FenixGleanTestRule
++import org.mozilla.fenix.sitelock.SiteLock
+ import org.robolectric.RobolectricTestRunner
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -52,7 +53,7 @@ class AppRequestInterceptorTest {
+         navigationController = mockk(relaxed = true)
+         interceptor =
+             spyk(
+-                AppRequestInterceptor(testContext).also {
++                AppRequestInterceptor(testContext, SiteLock(testContext)).also {
+                     it.setNavigationController(navigationController)
+                 }
+             )
+@@ -228,7 +229,7 @@ class AppRequestInterceptorTest {
+     @Test
+     fun `GIVEN a private session WHEN onError is called THEN return ErrorResponse with isPrivate = true`() {
+         val isPrivateForSession: (EngineSession) -> Boolean = { true }
+-        val interceptor = AppRequestInterceptor(testContext, isPrivateForSession)
++        val interceptor = AppRequestInterceptor(testContext, SiteLock(testContext), isPrivateForSession)
+ 
+         val response = interceptor.onErrorRequest(mockk(), ErrorType.ERROR_UNSAFE_CONTENT_TYPE, "localhost")
+ 
+@@ -238,7 +239,7 @@ class AppRequestInterceptorTest {
+     @Test
+     fun `GIVEN a normal session WHEN onError is called THEN return ErrorResponse with isPrivate = true`() {
+         val isPrivateForSession: (EngineSession) -> Boolean = { false }
+-        val interceptor = AppRequestInterceptor(testContext, isPrivateForSession)
++        val interceptor = AppRequestInterceptor(testContext, SiteLock(testContext), isPrivateForSession)
+ 
+         val response = interceptor.onErrorRequest(mockk(), ErrorType.ERROR_UNSAFE_CONTENT_TYPE, "localhost")
+ 

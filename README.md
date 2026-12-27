@@ -7,12 +7,24 @@ This repository holds only what differs from Firefox. The scripts download the e
 ## What's different from Firefox
 
 - Its own name, logo and package ID (`com.georgehalltuition.browser`), so it installs alongside Firefox.
-- [George Hall Library](https://library.georgehalltuition.com/) is pinned on the home screen. Wikipedia is the only other default shortcut.
+- The default shortcuts are [George Hall Library](https://library.georgehalltuition.com/), Student Zone and Twinkl.
 - Telemetry and crash reporting are off, and so are sponsored shortcuts, stories and search suggestions.
 - Mozilla's welcome screens and Firefox Terms of Use prompt are skipped.
 - The app icon picker is hidden, because its choices are Firefox logos.
 
-It is a normal browser: it does **not** filter websites or restrict what learners can open.
+- **Only approved learning sites open.** Anything else, including search engines, shows a "This site isn't available" page. See [The site lock](#the-site-lock).
+- New tabs, the home button and the built-in home screen all go to [Student Zone](https://georgehalltuition.com/studentzone).
+- Search suggestions are always off, and extensions can't be installed.
+
+## The site lock
+
+The approved list is [`config/allowed-sites.txt`](config/allowed-sites.txt), one site per line. It is built into the app, so after changing it you need to rebuild and reinstall.
+
+What the lock does not do:
+
+- It checks the page being opened, not what is embedded in it. An embedded video or activity on an approved page works even if it is hosted elsewhere.
+- `lovable.app` and `supabase.co` cover everyone's projects there, not only ours.
+- It only controls this browser. To stop learners using Chrome or other apps, use the device's own controls (Google Family Link, Intune or another device manager).
 
 ## Building
 
@@ -41,7 +53,9 @@ Never commit the keystore or its password.
 | To change | Edit |
 |---|---|
 | App name | `APP_NAME` in `config/upstream.env`, and `static_strings.xml` in patch 0001 |
-| Home screen shortcuts | `patches/0003-home-shortcuts.patch` |
+| Approved sites | `config/allowed-sites.txt` |
+| Student Zone address | `STUDENT_ZONE_URL` in `SiteLock.kt` (under `overlay/`) |
+| Default shortcuts | `patches/0003-home-shortcuts.patch` |
 | Logo and colours | `tools/make_branding.py`, then run it (needs Pillow) |
 | Privacy defaults | `patches/0002-privacy-defaults.patch` |
 
@@ -56,7 +70,7 @@ Firefox security fixes only reach this app when it is rebuilt on a newer release
 
 ## Known limits
 
-- Help pages still open Mozilla's support site, and Sync still uses Mozilla accounts.
+- Firefox Sync and the help links in Settings don't work, because Mozilla's sites are not on the approved list.
 - Names of Mozilla's own services, such as Firefox Suggest, are left as they are.
 
 ## Licence

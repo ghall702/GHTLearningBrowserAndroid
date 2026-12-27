@@ -1,0 +1,109 @@
+# Sites learners can open. Everything else is blocked.
+#
+# One rule per line:
+#   example.com         the site and all its subdomains
+#   example.com/maths   only that section of the site
+#   !chat.example.com   blocked, even if another line allows it
+#
+# Rules apply to the page being opened. An allowed page can still load what it
+# needs behind the scenes (scripts, images, data, embedded videos).
+
+# --- George Hall Tuition ---
+georgehalltuition.com
+georgehalltuition.wixsite.com
+notion.so/georgehalltuition-faq-s-22b235e9745080e58c0afe2caa730db6
+
+# --- Twinkl ---
+twinkl.co.uk
+twinkl.com
+
+# --- General learning and revision ---
+bbc.co.uk/bitesize
+thenational.academy
+khanacademy.org
+senecalearning.com
+savemyexams.com
+physicsandmathstutor.com
+quizlet.com
+kahoot.com
+kahoot.it
+educationquizzes.com
+educationcity.com
+my-gcsescience.com
+topmarks.co.uk
+purplemash.com
+britannica.com
+natgeokids.com
+cgpbooks.co.uk
+
+# --- Phonics, reading and spelling ---
+phonicsplay.co.uk
+oxfordowl.co.uk
+readingeggs.com
+readingeggs.co.uk
+edshed.com
+sparxreader.com
+
+# --- Maths ---
+ttrockstars.com
+mathletics.com
+mathsframe.co.uk
+mathswatch.co.uk
+corbettmaths.com
+corbettmathsprimary.com
+mathsgenie.co.uk
+drfrost.org
+whiteroseeducation.com
+nrich.maths.org
+sparxmaths.uk
+sparx-learning.com
+desmos.com
+geogebra.org
+
+# --- Computing ---
+scratch.mit.edu
+code.org
+
+# --- Exam boards ---
+aqa.org.uk
+ocr.org.uk
+qualifications.pearson.com
+wjec.co.uk
+eduqas.co.uk
+
+# --- Supabase ---
+supabase.com
+supabase.co
+
+# --- Lovable (lovable.app covers every published Lovable project) ---
+lovable.dev
+lovable.app
+lovable.cloud
+lovableproject.com
+
+# --- Microsoft sign-in ---
+microsoftonline.com
+login.microsoft.com
+login.windows.net
+live.com
+account.microsoft.com
+myaccount.microsoft.com
+myapps.microsoft.com
+mysignins.microsoft.com
+aka.ms
+
+# --- Microsoft 365 ---
+office.com
+office365.com
+office.net
+microsoft365.com
+cloud.microsoft
+sharepoint.com
+1drv.ms
+svc.ms
+onenote.com
+teams.microsoft.com
+support.microsoft.com
+# Copilot chat can search the web and answer anything, so it stays blocked.
+!copilot.cloud.microsoft
+!m365.cloud.microsoft/chat
