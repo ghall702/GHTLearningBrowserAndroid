@@ -1,0 +1,148 @@
+Give the app its own name, package ID (com.georgehalltuition.browser) and links, and hide the
+Firefox-logo icon picker. Builds only the ABI that the engine was fetched for.
+
+diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
+index 4e2a7445dc..f9ebe30e4d 100644
+--- a/mobile/android/fenix/app/build.gradle
++++ b/mobile/android/fenix/app/build.gradle
+@@ -48,7 +48,7 @@ android {
+             arg("room.schemaLocation", "$projectDir/schemas".toString())
+         }
+ 
+-        applicationId "org.mozilla"
++        applicationId "com.georgehalltuition"
+         minSdk config.minSdkVersion
+         targetSdk config.targetSdkVersion
+         versionCode 1
+@@ -143,18 +143,10 @@ android {
+         }
+         release releaseTemplate >> {
+             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
+-            applicationIdSuffix ".firefox"
+-            def deepLinkSchemeValue = "fenix"
++            applicationIdSuffix ".browser"
++            def deepLinkSchemeValue = "ght-browser"
+             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
+             manifestPlaceholders.putAll([
+-                    // This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
+-                    // its sharedUserId for all eternity. See:
+-                    // https://searchfox.org/mozilla-esr68/search?q=moz_android_shared_id&case=false&regexp=false&path=
+-                    // Shipping an app update without sharedUserId can have
+-                    // fatal consequences. For example see:
+-                    //  - https://issuetracker.google.com/issues/36924841
+-                    //  - https://issuetracker.google.com/issues/36905922
+-                    "sharedUserId": "org.mozilla.firefox.sharedID",
+                     "deepLinkScheme": deepLinkSchemeValue,
+             ])
+         }
+@@ -247,7 +239,8 @@ android {
+             if (project.hasProperty("benchmarkTest")) {
+                 include "arm64-v8a"
+             } else {
+-                include "armeabi-v7a", "arm64-v8a", "x86_64"
++                // Only the ABI this objdir has a Gecko engine for.
++                include gradle.mozconfig.substs.ANDROID_CPU_ARCH
+                 if (gradle.mozconfig.substs.MOZILLA_OFFICIAL || System.getenv("MOZ_BUILD_CONFIG_LINT") == "1") {
+                     universalApk true
+                 }
+diff --git a/mobile/android/fenix/app/src/main/res/values/strings.xml b/mobile/android/fenix/app/src/main/res/values/strings.xml
+index e74615723a..49a58efc9f 100644
+--- a/mobile/android/fenix/app/src/main/res/values/strings.xml
++++ b/mobile/android/fenix/app/src/main/res/values/strings.xml
+@@ -64,7 +64,7 @@
+     <string name="home_bookmarks_menu_item_remove">Remove</string>
+ 
+     <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
+-    <string name="about_content" tools:ignore="BrandUsage">%1$s is produced by Mozilla.</string>
++    <string name="about_content" tools:ignore="BrandUsage">%1$s is an independent browser built on open-source software from Mozilla. It is not made or endorsed by Mozilla.</string>
+ 
+     <!-- Private Browsing -->
+     <!-- Text to be announced by the accessibility service to inform the user that the private browsing mode is currently active. -->
+diff --git a/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
+index 9a2bca5e00..e744c46b3d 100644
+--- a/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
++++ b/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
+@@ -9,6 +9,7 @@
+         android:layout="@layout/preference_cat_style"
+         android:title="@string/preferences_app_icon"
+         android:key="@string/pref_key_customization_category_app_icon"
++        app:isPreferenceVisible="false"
+         app:allowDividerBelow="false"
+         app:iconSpaceReserved="false">
+         <org.mozilla.fenix.iconpicker.ui.AppIconPreference
+diff --git a/mobile/android/fenix/app/src/release/AndroidManifest.xml b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+index 2c5ce502d0..5cd54713c1 100644
+--- a/mobile/android/fenix/app/src/release/AndroidManifest.xml
++++ b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+@@ -3,16 +3,5 @@
+    - License, v. 2.0. If a copy of the MPL was not distributed with this
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ 
+-<!--
+-  sharedUserId: This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
+-                its sharedUserId for all eternity. Shipping an app update without sharedUserId can have
+-                fatal consequences. For example see:
+-                - https://issuetracker.google.com/issues/36924841
+-                - https://issuetracker.google.com/issues/36905922
+--->
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:tools="http://schemas.android.com/tools"
+-    android:sharedUserId="${sharedUserId}"
+-    android:sharedUserMaxSdkVersion="32"
+-    tools:targetApi="33">
+-</manifest>
++<!-- Unlike Firefox, this app has no legacy sharedUserId to inherit. -->
++<manifest />
+diff --git a/mobile/android/fenix/app/src/release/res/values/colors.xml b/mobile/android/fenix/app/src/release/res/values/colors.xml
+index 25c95838db..ba5cc6b926 100644
+--- a/mobile/android/fenix/app/src/release/res/values/colors.xml
++++ b/mobile/android/fenix/app/src/release/res/values/colors.xml
+@@ -3,5 +3,5 @@
+    - License, v. 2.0. If a copy of the MPL was not distributed with this
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ <resources>
+-    <color name="ic_launcher_background">@color/photonInk80</color>
++    <color name="ic_launcher_background">#B24A29</color>
+ </resources>
+diff --git a/mobile/android/fenix/app/src/release/res/values/static_strings.xml b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
+index c13e4d4525..31b555c6b3 100644
+--- a/mobile/android/fenix/app/src/release/res/values/static_strings.xml
++++ b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
+@@ -4,5 +4,5 @@
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ <resources>
+     <!-- Name of the application -->
+-    <string name="app_name" translatable="false">Firefox</string>
++    <string name="app_name" translatable="false">GHT Learning Browser</string>
+ </resources>
+diff --git a/mobile/android/fenix/app/src/release/res/xml/shortcuts.xml b/mobile/android/fenix/app/src/release/res/xml/shortcuts.xml
+index 31d6b91379..363f21d1a1 100644
+--- a/mobile/android/fenix/app/src/release/res/xml/shortcuts.xml
++++ b/mobile/android/fenix/app/src/release/res/xml/shortcuts.xml
+@@ -11,7 +11,7 @@
+         android:shortcutShortLabel="@string/home_screen_shortcut_passwords">
+         <intent
+             android:action="org.mozilla.fenix.OPEN_PASSWORD_MANAGER"
+-            android:targetPackage="org.mozilla.firefox"
++            android:targetPackage="com.georgehalltuition.browser"
+             android:targetClass="org.mozilla.fenix.IntentReceiverActivity" />
+     </shortcut>
+     <shortcut
+@@ -21,7 +21,7 @@
+         android:shortcutShortLabel="@string/home_screen_shortcut_open_new_tab_2">
+         <intent
+             android:action="org.mozilla.fenix.OPEN_TAB"
+-            android:targetPackage="org.mozilla.firefox"
++            android:targetPackage="com.georgehalltuition.browser"
+             android:targetClass="org.mozilla.fenix.IntentReceiverActivity" />
+     </shortcut>
+     <shortcut
+@@ -31,7 +31,7 @@
+         android:shortcutShortLabel="@string/home_screen_shortcut_open_new_private_tab_2">
+         <intent
+             android:action="org.mozilla.fenix.OPEN_PRIVATE_TAB"
+-            android:targetPackage="org.mozilla.firefox"
++            android:targetPackage="com.georgehalltuition.browser"
+             android:targetClass="org.mozilla.fenix.IntentReceiverActivity" />
+     </shortcut>
+ </shortcuts>
