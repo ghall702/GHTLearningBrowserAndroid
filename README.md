@@ -10,7 +10,13 @@
 
 </div>
 
-<!-- screenshots -->
+<div align="center">
+
+| Opens on Student Zone | Learning sites work | Everything else is blocked |
+|:---:|:---:|:---:|
+| <img src="docs/images/screenshot-student-zone.png" width="240" alt="Student Zone open in the browser, showing links to Moodle and Microsoft 365"> | <img src="docs/images/screenshot-library.png" width="240" alt="The George Hall Library sign-in page open in the browser"> | <img src="docs/images/screenshot-blocked.png" width="240" alt="A message saying this site isn't available, with a button back to Student Zone"> |
+
+</div>
 
 ## Installing
 

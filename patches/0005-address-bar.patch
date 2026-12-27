@@ -1,0 +1,97 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
+index 66aee41..e697c2d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddleware.kt
+@@ -439,19 +439,11 @@ class BrowserToolbarMiddleware(
+ 
+                 val selectedTab = browserStore.state.selectedTab ?: return
+                 val searchTerms = selectedTab.content.searchTerms
+-                if (searchTerms.isBlank()) {
+-                    navController.navigate(
+-                        BrowserFragmentDirections.actionGlobalHome(
+-                            focusOnAddressBar = true,
+-                            sessionToStartSearchFor = selectedTab.id,
+-                        )
+-                    )
+-                } else {
+-                    if (!settings.showAddressBarInFocusMode) {
+-                        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery(searchTerms), true))
+-                    }
+-                    appStore.dispatch(SearchStarted(selectedTab.id))
++                // Always edit the address in the browser: the home screen redirects straight back to the current tab.
++                if (searchTerms.isNotBlank() && !settings.showAddressBarInFocusMode) {
++                    store.dispatch(SearchQueryUpdated(BrowserToolbarQuery(searchTerms), true))
+                 }
++                appStore.dispatch(SearchStarted(selectedTab.id))
+             }
+             is CopyToClipboardClicked -> {
+                 Events.copyUrlTapped.record(NoExtras())
+diff --git a/mobile/android/fenix/app/src/main/res/values-en-rCA/strings.xml b/mobile/android/fenix/app/src/main/res/values-en-rCA/strings.xml
+index a4558e8..ecc5ce0 100644
+--- a/mobile/android/fenix/app/src/main/res/values-en-rCA/strings.xml
++++ b/mobile/android/fenix/app/src/main/res/values-en-rCA/strings.xml
+@@ -20,7 +20,7 @@
+   <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
+   <string name="content_description_private_browsing">Private browsing</string>
+   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
+-  <string name="search_hint">Search or enter address</string>
++  <string name="search_hint">Enter web address</string>
+   <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
+   <string name="search_hint_short">Search</string>
+   <!-- Placeholder text shown in the search bar before a user enters text for a general engine -->
+diff --git a/mobile/android/fenix/app/src/main/res/values-en-rGB/strings.xml b/mobile/android/fenix/app/src/main/res/values-en-rGB/strings.xml
+index d077f14..96c9991 100644
+--- a/mobile/android/fenix/app/src/main/res/values-en-rGB/strings.xml
++++ b/mobile/android/fenix/app/src/main/res/values-en-rGB/strings.xml
+@@ -20,7 +20,7 @@
+   <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
+   <string name="content_description_private_browsing">Private browsing</string>
+   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
+-  <string name="search_hint">Search or enter address</string>
++  <string name="search_hint">Enter web address</string>
+   <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
+   <string name="search_hint_short">Search</string>
+   <!-- Placeholder text shown in the search bar before a user enters text for a general engine -->
+diff --git a/mobile/android/fenix/app/src/main/res/values/strings.xml b/mobile/android/fenix/app/src/main/res/values/strings.xml
+index 49a58ef..b9025c8 100644
+--- a/mobile/android/fenix/app/src/main/res/values/strings.xml
++++ b/mobile/android/fenix/app/src/main/res/values/strings.xml
+@@ -13,7 +13,7 @@
+     <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
+     <string name="content_description_private_browsing">Private browsing</string>
+     <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
+-    <string name="search_hint">Search or enter address</string>
++    <string name="search_hint">Enter web address</string>
+     <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
+     <string name="search_hint_short">Search</string>
+     <!-- Placeholder text shown in the search bar before a user enters text for a general engine -->
+diff --git a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddlewareTest.kt b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddlewareTest.kt
+index 5a0118a..e123bab 100644
+--- a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddlewareTest.kt
++++ b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/components/toolbar/BrowserToolbarMiddlewareTest.kt
+@@ -674,7 +674,7 @@ class BrowserToolbarMiddlewareTest {
+     }
+ 
+     @Test
+-    fun `GIVEN no search terms for the current tab WHEN the page origin is clicked THEN start search in the home screen`() {
++    fun `GIVEN no search terms for the current tab WHEN the page origin is clicked THEN edit the address in the browser screen`() {
+         val currentTab = createTab("test.com")
+         val browserStore =
+             BrowserStore(
+@@ -688,14 +688,8 @@ class BrowserToolbarMiddlewareTest {
+ 
+         toolbarStore.dispatch(toolbarStore.state.displayState.pageOrigin.onClick as BrowserToolbarAction)
+ 
+-        verify {
+-            navController.navigate(
+-                BrowserFragmentDirections.actionGlobalHome(
+-                    focusOnAddressBar = true,
+-                    sessionToStartSearchFor = browserStore.state.selectedTabId,
+-                )
+-            )
+-        }
++        verify(exactly = 0) { navController.navigate(any<NavDirections>()) }
++        verify { appStore.dispatch(SearchStarted(currentTab.id)) }
+     }
+ 
+     @Test
