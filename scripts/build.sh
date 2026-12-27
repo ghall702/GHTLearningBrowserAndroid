@@ -13,7 +13,7 @@ outputs=(objdir-ght-*/gradle/build/mobile/android/fenix/app/outputs/apk/release/
 mkdir -p "$ROOT/dist"
 version="$(cat mobile/android/version.txt)"
 for apk in "${outputs[@]}"; do
-  abi="$(basename "$apk" .apk | sed -E 's/^app-//; s/-release.*$//')"
+  abi="$(basename "$apk" .apk | sed -E 's/^(app|fenix)-//; s/-release.*$//')"
   out="$ROOT/dist/ght-learning-browser-$version-$abi.apk"
   cp "$apk" "$out"
   if [ -n "${GHT_KEYSTORE:-}" ]; then
